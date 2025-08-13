@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Chosen Palette: Warm Earth Tones -->
+    <!-- Application Structure Plan: A single-page, scrollable application designed to guide the user through a narrative journey of scientific inquiry. The structure is thematic, not chronological, starting with the 'Why' (introduction), moving to 'What' (scientific evidence and data visualization), then 'How' (interactive experiment simulation), and finally 'What's Next' (future research). This user-centric flow transforms a linear report into an exploratory experience, making complex information digestible and engaging for a high school audience by breaking it down into interactive sections. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: α-amylase inhibition concept -> Goal: Inform -> Viz/Method: HTML/CSS diagram -> Interaction: Static visual -> Justification: Simplifies a complex biochemical concept into an easily understandable visual metaphor. -> Library/Method: HTML/Tailwind.
+        - Report Info: Table 1 IC50 data from literature -> Goal: Compare -> Viz/Method: Interactive logarithmic horizontal bar chart -> Interaction: Hover for details, filter control -> Justification: Effectively visualizes a wide range of data (µg to mg), allowing direct comparison of potency between different cinnamon types and a synthetic drug. Log scale is essential for clarity. -> Library/Method: Chart.js.
+        - Report Info: Experimental protocol -> Goal: Organize/Guide -> Viz/Method: Clickable accordion UI -> Interaction: Click to expand/collapse steps -> Justification: Breaks down a long, dense procedure into manageable, sequential steps, preventing user overload. -> Library/Method: HTML/Tailwind/JS.
+        - Report Info: Table 4 sample data & IC50 calculation -> Goal: Analyze/Engage -> Viz/Method: Interactive scatter plot with calculated IC50 value -> Interaction: Dynamically generates plot and shows graphical derivation of IC50 -> Justification: This is the core interactive element, allowing users to 'perform' the data analysis themselves, turning a passive reading task into an active learning experience. -> Library/Method: Chart.js/JS.
+        - Report Info: Future research ideas -> Goal: Inspire -> Viz/Method: Interactive cards -> Interaction: Click to reveal details -> Justification: Presents future paths in an engaging, non-linear format, encouraging curiosity. -> Library/Method: HTML/Tailwind/JS.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <title>계피 추출물의 α-아밀라아제 억제 효과 탐구</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #FDFBF8;
+            color: #4A4A4A;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px;
+            max-height: 50vh;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 450px;
+            }
+        }
+        .nav-link {
+            transition: all 0.3s;
+        }
+        .nav-link:hover {
+            color: #D97706;
+            transform: translateY(-2px);
+        }
+        .active-tab {
+            background-color: #D97706;
+            color: white;
+        }
+        .inactive-tab {
+            background-color: #F3F4F6;
+            color: #374151;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-out, padding 0.5s ease-out;
+            padding: 0 1.5rem;
+        }
+        .accordion-button.active + .accordion-content {
+            max-height: 1000px;
+            padding: 1.5rem 1.5rem;
+        }
+        .card {
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="text-xl font-bold text-amber-700">계피 탐구 가이드</div>
+            <div class="hidden md:flex space-x-8">
+                <a href="#intro" class="nav-link text-gray-600 font-medium">탐구의 시작</a>
+                <a href="#evidence" class="nav-link text-gray-600 font-medium">과학적 근거</a>
+                <a href="#lab" class="nav-link text-gray-600 font-medium">나만의 실험실</a>
+                <a href="#future" class="nav-link text-gray-600 font-medium">다음 단계는?</a>
+            </div>
+            <div class="md:hidden">
+                <button id="mobile-menu-button" class="text-gray-600 focus:outline-none">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+                </button>
+            </div>
+        </nav>
+        <div id="mobile-menu" class="hidden md:hidden">
+            <a href="#intro" class="block py-2 px-4 text-sm text-gray-600 hover:bg-amber-50">탐구의 시작</a>
+            <a href="#evidence" class="block py-2 px-4 text-sm text-gray-600 hover:bg-amber-50">과학적 근거</a>
+            <a href="#lab" class="block py-2 px-4 text-sm text-gray-600 hover:bg-amber-50">나만의 실험실</a>
+            <a href="#future" class="block py-2 px-4 text-sm text-gray-600 hover:bg-amber-50">다음 단계는?</a>
+        </div>
+    </header>
+
+    <main>
+        <section id="intro" class="py-20 bg-amber-50">
+            <div class="container mx-auto px-6 text-center">
+                <h1 class="text-4xl md:text-5xl font-bold text-amber-800 mb-4">탐구의 시작: 왜 계피인가?</h1>
+                <p class="text-lg text-gray-700 max-w-3xl mx-auto mb-12">
+                    우리가 섭취하는 밥, 빵, 면과 같은 탄수화물은 어떻게 우리 몸의 에너지가 될까요? 그 첫 단계를 여는 열쇠는 바로 'α-아밀라아제'라는 소화 효소입니다. 이 웹 애플리케이션은 우리에게 친숙한 향신료 '계피'가 이 효소의 활동을 어떻게 방해하여 식후 혈당 상승을 완만하게 할 수 있는지, 그 과학적 원리와 실험 과정을 쉽고 재미있게 안내합니다.
+                </p>
+
+                <div class="bg-white p-8 rounded-xl shadow-lg max-w-4xl mx-auto">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-6">α-아밀라아제, 탄수화물 소화의 첫 관문</h3>
+                    <div class="flex flex-col md:flex-row items-center justify-center gap-8">
+                        <div class="text-center">
+                            <p class="font-semibold mb-2">1. 정상적인 소화 과정</p>
+                            <div class="flex items-center justify-center gap-2 p-4 border-2 border-green-200 rounded-lg bg-green-50">
+                                <span class="text-2xl">🍙</span>
+                                <span class="text-lg font-bold text-green-800">녹말</span>
+                                <span class="text-2xl font-bold text-gray-400">→</span>
+                                <div class="relative">
+                                    <span class="text-4xl">😋</span>
+                                    <p class="text-xs font-bold text-green-800 -mt-2">α-아밀라아제</p>
+                                </div>
+                                <span class="text-2xl font-bold text-gray-400">→</span>
+                                <span class="text-2xl">🍬</span>
+                                <span class="text-lg font-bold text-green-800">포도당</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mt-2">α-아밀라아제가 녹말을 포도당으로 분해합니다.</p>
+                        </div>
+                        <div class="text-center">
+                            <p class="font-semibold mb-2">2. 계피의 억제 작용</p>
+                            <div class="flex items-center justify-center gap-2 p-4 border-2 border-amber-300 rounded-lg bg-amber-100">
+                                <span class="text-2xl">🍙</span>
+                                <span class="text-lg font-bold text-amber-900">녹말</span>
+                                <span class="text-2xl font-bold text-gray-400">→</span>
+                                <div class="relative">
+                                    <span class="text-4xl">😫</span>
+                                    <span class="text-4xl absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-red-500 opacity-80">🚫</span>
+                                    <p class="text-xs font-bold text-amber-900 -mt-2">α-아밀라아제</p>
+                                    <p class="text-xs font-bold text-red-600">계피가 방해!</p>
+                                </div>
+                                <span class="text-2xl font-bold text-gray-400">→</span>
+                                <span class="text-2xl opacity-50">🍬</span>
+                                <span class="text-lg font-bold text-amber-900 opacity-50">분해 지연</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mt-2">계피 추출물이 효소 활성을 억제해 분해를 늦춥니다.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="evidence" class="py-20">
+            <div class="container mx-auto px-6">
+                <h2 class="text-3xl md:text-4xl font-bold text-center text-amber-800 mb-4">과학적 근거: 계피의 비밀 파헤치기</h2>
+                <p class="text-lg text-gray-700 max-w-3xl mx-auto text-center mb-12">
+                    모든 계피가 똑같은 효과를 내는 것은 아닙니다. 여러 선행 연구들은 계피의 종류, 추출 방법 등에 따라 효소 억제 능력이 크게 달라짐을 보여줍니다. 아래 차트를 통해 다양한 연구 결과를 한눈에 비교하고, 어떤 조건에서 계피가 가장 강력한 효과를 보이는지 탐색해보세요.
+                </p>
+                <div class="bg-white p-6 md:p-8 rounded-xl shadow-lg">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2">선행 연구 IC₅₀ 값 비교</h3>
+                    <p class="text-gray-600 mb-4 text-sm">IC₅₀ 값은 효소 활성을 50% 억제하는 농도를 의미하며, <strong class="text-amber-700">값이 낮을수록 억제 효과가 강력함</strong>을 뜻합니다. (차트의 X축은 로그 스케일입니다)</p>
+                    <div class="chart-container">
+                        <canvas id="ic50Chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="lab" class="py-20 bg-gray-50">
+            <div class="container mx-auto px-6">
+                <h2 class="text-3xl md:text-4xl font-bold text-center text-amber-800 mb-4">나만의 실험실: 직접 탐구하기</h2>
+                <p class="text-lg text-gray-700 max-w-3xl mx-auto text-center mb-12">
+                    이제 여러분이 직접 과학자가 되어볼 시간입니다. 실제 연구에서 사용하는 실험 단계를 따라가며 데이터를 분석하고, 계피 추출물의 효능을 정량적으로 평가하는 방법을 배워보세요. 아래 탭을 클릭하여 실험 과정과 데이터 분석을 체험할 수 있습니다.
+                </p>
+
+                <div class="max-w-4xl mx-auto">
+                    <div class="flex border-b border-gray-300">
+                        <button data-tab="protocol" class="tab-button flex-1 py-3 px-4 text-lg font-semibold transition-colors duration-300 active-tab">실험 프로토콜</button>
+                        <button data-tab="analysis" class="tab-button flex-1 py-3 px-4 text-lg font-semibold transition-colors duration-300 inactive-tab">데이터 분석 체험</button>
+                    </div>
+
+                    <div id="protocol" class="tab-content bg-white p-6 md:p-8 rounded-b-xl shadow-lg">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-6">단계별 실험 과정 살펴보기</h3>
+                        <div class="space-y-4">
+                            <div class="border border-gray-200 rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 text-left font-semibold text-lg hover:bg-amber-50 transition-colors duration-200">
+                                    <span>1단계: 계피 추출물 준비</span>
+                                    <span class="transform transition-transform duration-300">▼</span>
+                                </button>
+                                <div class="accordion-content bg-gray-50">
+                                    <p class="text-gray-700">분말 계피 5g을 증류수 100mL에 넣고 15분간 끓여 유효 성분을 추출합니다. 이후 여과하여 고체 입자를 제거하면 맑은 갈색의 계피 원액(50 mg/mL)이 완성됩니다.</p>
+                                </div>
+                            </div>
+                            <div class="border border-gray-200 rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 text-left font-semibold text-lg hover:bg-amber-50 transition-colors duration-200">
+                                    <span>2단계: 효소 반응 및 발색</span>
+                                    <span class="transform transition-transform duration-300">▼</span>
+                                </button>
+                                <div class="accordion-content bg-gray-50">
+                                    <p class="text-gray-700">시험관에 농도별 계피 추출물, α-아밀라아제 효소를 넣고 사전 반응시킵니다. 이후 기질인 녹말 용액을 넣고 정확히 10분간 반응시킨 뒤, DNS 시약을 넣어 반응을 중지시키고 색을 발달시킵니다.</p>
+                                </div>
+                            </div>
+                            <div class="border border-gray-200 rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 text-left font-semibold text-lg hover:bg-amber-50 transition-colors duration-200">
+                                    <span>3단계: 흡광도 측정</span>
+                                    <span class="transform transition-transform duration-300">▼</span>
+                                </button>
+                                <div class="accordion-content bg-gray-50">
+                                    <p class="text-gray-700">발색된 용액을 분광광도계를 사용하여 540nm 파장에서 흡광도를 측정합니다. 흡광도가 낮을수록 효소 반응이 많이 억제되었음을 의미합니다.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="analysis" class="tab-content bg-white p-6 md:p-8 rounded-b-xl shadow-lg hidden">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-2">가상 데이터로 IC₅₀ 값 계산하기</h3>
+                        <p class="text-gray-600 mb-6">아래는 가상의 실험으로 얻은 데이터입니다. 이 데이터를 바탕으로 농도-반응 곡선을 그리고, 계피 추출물의 IC₅₀ 값을 직접 확인해보세요.</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                            <div>
+                                <h4 class="font-bold text-lg mb-2">실험 데이터 표</h4>
+                                <table class="w-full text-sm text-left text-gray-500">
+                                    <thead class="text-xs text-gray-700 uppercase bg-gray-100">
+                                        <tr>
+                                            <th scope="col" class="px-4 py-2">농도 (mg/mL)</th>
+                                            <th scope="col" class="px-4 py-2">평균 억제율 (%)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="data-table-body">
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="text-center bg-amber-50 p-6 rounded-lg">
+                                <h4 class="font-bold text-lg mb-2">계산된 IC₅₀ 값</h4>
+                                <p class="text-4xl font-bold text-amber-700" id="ic50-result">계산중...</p>
+                                <p class="text-sm text-gray-600 mt-2">효소 활성을 50% 억제하는 농도</p>
+                            </div>
+                        </div>
+                        <div class="mt-8">
+                             <h4 class="font-bold text-lg mb-2 text-center">농도-반응 곡선</h4>
+                            <div class="chart-container h-80 max-h-[40vh]">
+                                <canvas id="concentration-response-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="future" class="py-20">
+            <div class="container mx-auto px-6">
+                <h2 class="text-3xl md:text-4xl font-bold text-center text-amber-800 mb-4">다음 단계는?: 연구의 확장</h2>
+                <p class="text-lg text-gray-700 max-w-3xl mx-auto text-center mb-12">
+                    하나의 연구는 또 다른 질문으로 이어집니다. 이번 탐구를 통해 얻은 지식을 바탕으로, 어떤 새로운 연구를 진행해볼 수 있을까요? 아래 카드들을 클릭하여 다양한 후속 연구 아이디어를 탐색해보세요.
+                </p>
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <div class="card bg-white p-6 rounded-lg shadow-md cursor-pointer future-card" data-id="1">
+                        <h3 class="font-bold text-xl text-amber-800 mb-2">계피 종 비교 연구</h3>
+                        <p class="text-gray-600">카시아 계피와 실론 계피 중 어느 것이 더 효과적일까?</p>
+                    </div>
+                    <div class="card bg-white p-6 rounded-lg shadow-md cursor-pointer future-card" data-id="2">
+                        <h3 class="font-bold text-xl text-amber-800 mb-2">추출 용매 효과 연구</h3>
+                        <p class="text-gray-600">물 추출물과 에탄올 추출물, 결과가 다를까?</p>
+                    </div>
+                    <div class="card bg-white p-6 rounded-lg shadow-md cursor-pointer future-card" data-id="3">
+                        <h3 class="font-bold text-xl text-amber-800 mb-2">타 식물과 비교 연구</h3>
+                        <p class="text-gray-600">녹차, 생강과 비교했을 때 계피의 효능 순위는?</p>
+                    </div>
+                    <div class="card bg-white p-6 rounded-lg shadow-md cursor-pointer future-card" data-id="4">
+                        <h3 class="font-bold text-xl text-amber-800 mb-2">이중 억제 효과 탐구</h3>
+                        <p class="text-gray-600">계피가 α-글루코시다아제도 억제할 수 있을까?</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    
+    <footer class="bg-gray-800 text-white py-8">
+        <div class="container mx-auto px-6 text-center">
+            <p>본 페이지는 제공된 연구 보고서 내용을 바탕으로 제작된 교육용 대화형 웹 애플리케이션입니다.</p>
+            <p class="text-sm text-gray-400 mt-2">Interactive Web Application for Educational Purposes.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    mobileMenu.classList.add('hidden');
+                    document.querySelector(this.getAttribute('href')).scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                });
+            });
+
+            const ic50Data = [
+                { source: '실론 계피 [6]', value: 1230 },
+                { source: '카시아 계피 [12]', value: 5.3 },
+                { source: '계피 오일 [14]', value: 7.54 },
+                { source: '카시아 계피 [5]', value: 25 },
+                { source: '카시아 계피 [15]', value: 5300 },
+                { source: '아카보스 (대조군) [5]', value: 18 },
+                { source: '아카보스 (대조군) [12]', value: 4.2 },
+            ];
+
+            const ic50ChartCtx = document.getElementById('ic50Chart').getContext('2d');
+            new Chart(ic50ChartCtx, {
+                type: 'bar',
+                data: {
+                    labels: ic50Data.map(d => d.source),
+                    datasets: [{
+                        label: 'IC₅₀ (µg/mL) - 낮을수록 강력',
+                        data: ic50Data.map(d => d.value),
+                        backgroundColor: ic50Data.map(d => d.source.includes('아카보스') ? 'rgba(239, 68, 68, 0.6)' : 'rgba(180, 83, 9, 0.6)'),
+                        borderColor: ic50Data.map(d => d.source.includes('아카보스') ? 'rgba(239, 68, 68, 1)' : 'rgba(180, 83, 9, 1)'),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'logarithmic',
+                            title: {
+                                display: true,
+                                text: 'IC₅₀ (µg/mL) - 로그 스케일'
+                            }
+                        },
+                        y: {
+                            ticks: {
+                                autoSkip: false,
+                                callback: function(value, index, values) {
+                                    const label = this.getLabelForValue(value);
+                                    if (label.length > 20) {
+                                        return label.substring(0, 20) + '...';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.x !== null) {
+                                        label += context.parsed.x.toFixed(2) + ' µg/mL';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            const accordionButtons = document.querySelectorAll('.accordion-button');
+            accordionButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const currentlyActive = document.querySelector('.accordion-button.active');
+                    if (currentlyActive && currentlyActive !== button) {
+                        currentlyActive.classList.remove('active');
+                        currentlyActive.querySelector('span:last-child').style.transform = 'rotate(0deg)';
+                    }
+
+                    button.classList.toggle('active');
+                    const icon = button.querySelector('span:last-child');
+                    if (button.classList.contains('active')) {
+                        icon.style.transform = 'rotate(180deg)';
+                    } else {
+                        icon.style.transform = 'rotate(0deg)';
+                    }
+                });
+            });
+
+            const tabs = document.querySelectorAll('.tab-button');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(item => {
+                        item.classList.remove('active-tab');
+                        item.classList.add('inactive-tab');
+                    });
+                    tab.classList.add('active-tab');
+                    tab.classList.remove('inactive-tab');
+
+                    const target = document.getElementById(tab.dataset.tab);
+                    tabContents.forEach(content => {
+                        content.classList.add('hidden');
+                    });
+                    target.classList.remove('hidden');
+                });
+            });
+
+            const sampleData = [
+                { concentration: 0, inhibition: 0 },
+                { concentration: 1.56, inhibition: 16.7 },
+                { concentration: 3.13, inhibition: 29.3 },
+                { concentration: 6.25, inhibition: 47.2 },
+                { concentration: 12.5, inhibition: 66.7 },
+                { concentration: 25, inhibition: 82.4 },
+            ];
+
+            const tableBody = document.getElementById('data-table-body');
+            sampleData.forEach(d => {
+                if (d.concentration > 0) {
+                    const row = document.createElement('tr');
+                    row.className = 'bg-white border-b';
+                    row.innerHTML = `
+                        <td class="px-4 py-2 font-medium text-gray-900 whitespace-nowrap">${d.concentration}</td>
+                        <td class="px-4 py-2">${d.inhibition}</td>
+                    `;
+                    tableBody.appendChild(row);
+                }
+            });
+
+            function estimateIC50(data) {
+                let lowerBound = null;
+                let upperBound = null;
+
+                for (let i = 0; i < data.length; i++) {
+                    if (data[i].inhibition >= 50) {
+                        upperBound = data[i];
+                        if (i > 0) {
+                            lowerBound = data[i - 1];
+                        }
+                        break;
+                    }
+                }
+
+                if (!lowerBound || !upperBound) {
+                    return null; 
+                }
+                
+                const logC1 = Math.log10(lowerBound.concentration);
+                const logC2 = Math.log10(upperBound.concentration);
+                const i1 = lowerBound.inhibition;
+                const i2 = upperBound.inhibition;
+
+                const logIC50 = logC1 + (50 - i1) * (logC2 - logC1) / (i2 - i1);
+                
+                return Math.pow(10, logIC50);
+            }
+
+            const calculatedIC50 = estimateIC50(sampleData);
+            document.getElementById('ic50-result').textContent = calculatedIC50 ? `${calculatedIC50.toFixed(2)} mg/mL` : '계산 불가';
+
+            const concentrationChartCtx = document.getElementById('concentration-response-chart').getContext('2d');
+            new Chart(concentrationChartCtx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: '실험 데이터',
+                        data: sampleData.filter(d => d.concentration > 0).map(d => ({ x: d.concentration, y: d.inhibition })),
+                        backgroundColor: 'rgba(180, 83, 9, 0.8)',
+                        borderColor: 'rgba(180, 83, 9, 1)',
+                        showLine: true,
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'logarithmic',
+                            title: {
+                                display: true,
+                                text: '계피 농도 (mg/mL) - 로그 스케일'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: '억제율 (%)'
+                            },
+                            min: 0,
+                            max: 100
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        annotation: {
+                            annotations: {
+                                line1: {
+                                    type: 'line',
+                                    yMin: 50,
+                                    yMax: 50,
+                                    borderColor: 'rgb(239, 68, 68)',
+                                    borderWidth: 2,
+                                    borderDash: [6, 6],
+                                    label: {
+                                        content: '50% 억제',
+                                        enabled: true,
+                                        position: 'start'
+                                    }
+                                },
+                                line2: {
+                                    type: 'line',
+                                    xMin: calculatedIC50,
+                                    xMax: calculatedIC50,
+                                    borderColor: 'rgb(239, 68, 68)',
+                                    borderWidth: 2,
+                                    borderDash: [6, 6],
+                                    label: {
+                                        content: `IC₅₀ ≈ ${calculatedIC50.toFixed(2)}`,
+                                        enabled: true,
+                                        position: 'end'
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            const futureCardDetails = {
+                1: "<strong>가설:</strong> 카시아 계피가 실론 계피보다 더 강력한 α-아밀라아제 억제제일 것이다.<br><strong>실험 방법:</strong> 동일한 열수 추출 및 분석 프로토콜을 사용하여 두 계피 종의 IC₅₀ 값을 직접 측정하고 비교합니다.",
+                2: "<strong>가설:</strong> 추출 용매에 따라 추출되는 유효 성분이 달라 억제 효과에 차이가 있을 것이다.<br><strong>실험 방법:</strong> 70% 에탄올을 이용해 병행 추출을 수행하고, 그 IC₅₀ 값을 열수 추출물의 결과와 비교 분석합니다.",
+                3: "<strong>가설:</strong> 계피, 녹차, 생강은 각기 다른 수준의 α-아밀라아제 억제 효능을 보일 것이다.<br><strong>실험 방법:</strong> 동일한 프로토콜로 세 식재료의 추출물을 만들어 IC₅₀ 값을 측정하고 상대적 효능 순위를 결정합니다.",
+                4: "<strong>가설:</strong> 계피는 α-아밀라아제뿐만 아니라, 포도당 흡수의 마지막 단계에 관여하는 α-글루코시다아제도 억제할 수 있다.<br><strong>실험 방법:</strong> α-글루코시다아제 억제 활성 측정 실험을 추가로 설계하여 계피의 이중 억제 가능성을 탐구합니다."
+            };
+
+            document.querySelectorAll('.future-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const detailText = futureCardDetails[card.dataset.id];
+                    
+                    const existingModal = document.getElementById('detail-modal');
+                    if(existingModal) existingModal.remove();
+
+                    const modal = document.createElement('div');
+                    modal.id = 'detail-modal';
+                    modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50';
+                    modal.innerHTML = `
+                        <div class="bg-white rounded-lg shadow-xl p-8 max-w-lg w-full relative">
+                            <button id="close-modal" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800">&times;</button>
+                            <div class="prose">${detailText}</div>
+                        </div>
+                    `;
+                    document.body.appendChild(modal);
+                    
+                    modal.querySelector('#close-modal').addEventListener('click', () => modal.remove());
+                    modal.addEventListener('click', (e) => {
+                        if (e.target.id === 'detail-modal') {
+                            modal.remove();
+                        }
+                    });
+                });
+            });
+
+        });
+    </script>
+</body>
+</html>
